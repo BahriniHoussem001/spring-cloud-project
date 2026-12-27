@@ -1,0 +1,417 @@
+
+<div class="application">
+
+  <header class="entete">
+    <div>
+      <h1>Surveillance et Maintenance</h1>
+      <p>Gestion des anomalies et des interventions</p>
+    </div>
+
+    <button type="button"
+            (click)="charger()"
+            [disabled]="chargement() || enCours()">
+      Actualiser
+    </button>
+  </header>
+
+  <main class="contenu">
+
+    @if (chargement()) {
+      <p class="information">
+        Chargement des données...
+      </p>
+    }
+
+    @if (message()) {
+      <p class="succes">{{ message() }}</p>
+    }
+
+    @if (erreur()) {
+      <p class="erreur">{{ erreur() }}</p>
+    }
+
+    <!-- ===== ALERTES ===== -->
+
+    <section class="bloc">
+
+      <h2>Alertes</h2>
+
+      <h3>Créer une alerte</h3>
+
+      <form class="formulaire"
+            #alerteForm="ngForm"
+            (ngSubmit)="ajouterAlerte()">
+
+        <div class="champ">
+          <label for="typeAlerte">Type</label>
+          <input id="typeAlerte"
+                 name="type"
+                 type="text"
+                 [(ngModel)]="nouvelleAlerte.type"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label for="messageAlerte">Message</label>
+          <input id="messageAlerte"
+                 name="message"
+                 type="text"
+                 [(ngModel)]="nouvelleAlerte.message"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label for="gravite">Niveau de gravité</label>
+          <input id="gravite"
+                 name="niveauGravite"
+                 type="text"
+                 [(ngModel)]="nouvelleAlerte.niveauGravite"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label for="dateDetection">Date de détection</label>
+          <input id="dateDetection"
+                 name="dateDetection"
+                 type="date"
+                 [(ngModel)]="nouvelleAlerte.dateDetection"
+                 required>
+        </div>
+
+        <button type="submit"
+                [disabled]="alerteForm.invalid || enCours()">
+          Ajouter l'alerte
+        </button>
+
+      </form>
+
+      <h3>Liste des alertes</h3>
+
+      <div class="tableau">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Type</th>
+              <th>Message</th>
+              <th>Gravité</th>
+              <th>Date de détection</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (alerte of alertes(); track alerte.id) {
+              <tr>
+                <td>{{ alerte.id }}</td>
+                <td>{{ alerte.type }}</td>
+                <td>{{ alerte.message }}</td>
+                <td>{{ alerte.niveauGravite }}</td>
+                <td>
+                  {{ alerte.dateDetection | date:'dd/MM/yyyy' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">Aucune alerte disponible.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- ===== MESURES ===== -->
+
+    <section class="bloc">
+
+      <h2>Mesures d'analyse</h2>
+
+      <h3>Ajouter une mesure</h3>
+
+      <form class="formulaire"
+            #mesureForm="ngForm"
+            (ngSubmit)="ajouterMesure()">
+
+        <div class="champ">
+          <label for="sourceId">Source ID</label>
+          <input id="sourceId"
+                 name="sourceId"
+                 type="number"
+                 min="1"
+                 [(ngModel)]="nouvelleMesure.sourceId"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label for="valeur">Valeur</label>
+          <input id="valeur"
+                 name="valeur"
+                 type="number"
+                 step="any"
+                 [(ngModel)]="nouvelleMesure.valeur"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label for="indicateur">Indicateur</label>
+          <input id="indicateur"
+                 name="indicateur"
+                 type="text"
+                 [(ngModel)]="nouvelleMesure.indicateur"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label for="dateMesure">Date</label>
+          <input id="dateMesure"
+                 name="date"
+                 type="date"
+                 [(ngModel)]="nouvelleMesure.date"
+                 required>
+        </div>
+
+        <button type="submit"
+                [disabled]="mesureForm.invalid || enCours()">
+          Ajouter la mesure
+        </button>
+
+      </form>
+
+      <h3>Liste des mesures</h3>
+
+      <div class="tableau">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Source</th>
+              <th>Valeur</th>
+              <th>Indicateur</th>
+              <th>Date</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (mesure of mesures(); track mesure.id) {
+              <tr>
+                <td>{{ mesure.id }}</td>
+                <td>{{ mesure.sourceId }}</td>
+                <td>{{ mesure.valeur }}</td>
+                <td>{{ mesure.indicateur }}</td>
+                <td>
+                  {{ mesure.date | date:'dd/MM/yyyy' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="5">Aucune mesure disponible.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- ===== TECHNICIENS ===== -->
+
+    <section class="bloc">
+
+      <h2>Techniciens</h2>
+
+      <h3>Ajouter un technicien</h3>
+
+      <form class="formulaire"
+            #technicienForm="ngForm"
+            (ngSubmit)="ajouterTechnicien()">
+
+        <div class="champ">
+          <label for="nomTechnicien">Nom</label>
+          <input id="nomTechnicien"
+                 name="nom"
+                 type="text"
+                 [(ngModel)]="nouveauTechnicien.nom"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label for="specialite">Spécialité</label>
+          <input id="specialite"
+                 name="specialite"
+                 type="text"
+                 [(ngModel)]="nouveauTechnicien.specialite"
+                 required>
+        </div>
+
+        <div class="champ">
+          <label class="case">
+            <input type="checkbox"
+                   name="disponibilite"
+                   [(ngModel)]="nouveauTechnicien.disponibilite">
+            Disponible
+          </label>
+        </div>
+
+        <button type="submit"
+                [disabled]="technicienForm.invalid || enCours()">
+          Ajouter le technicien
+        </button>
+
+      </form>
+
+      <h3>Liste des techniciens</h3>
+
+      <div class="tableau">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Nom</th>
+              <th>Spécialité</th>
+              <th>Disponibilité</th>
+            </tr>
+          </thead>
+
+          <tbody>
+            @for (technicien of techniciens(); track technicien.id) {
+              <tr>
+                <td>{{ technicien.id }}</td>
+                <td>{{ technicien.nom }}</td>
+                <td>{{ technicien.specialite }}</td>
+                <td>
+                  {{ technicien.disponibilite
+                     ? 'Disponible'
+                     : 'Indisponible' }}
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="4">Aucun technicien enregistré.</td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+    <!-- ===== INTERVENTIONS ===== -->
+
+    <section class="bloc">
+
+      <div class="titre-section">
+        <h2>Interventions</h2>
+
+        <button type="button"
+                (click)="rattraper()"
+                [disabled]="enCours()">
+          Rattraper les alertes
+        </button>
+      </div>
+
+      <div class="tableau">
+        <table>
+          <thead>
+            <tr>
+              <th>ID</th>
+              <th>Alerte ID</th>
+              <th>Technicien ID</th>
+              <th>Date planifiée</th>
+              <th>Statut</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody>
+
+            @for (intervention of interventions(); track intervention.id) {
+
+              <tr>
+                <td>{{ intervention.id }}</td>
+
+                <td>{{ intervention.alerteId }}</td>
+
+                <td>
+                  {{ intervention.technicienId ?? 'Non affecté' }}
+                </td>
+
+                <td>
+                  @if (intervention.datePlanifiee) {
+                    {{ intervention.datePlanifiee | date:'dd/MM/yyyy' }}
+                  } @else {
+                    Non planifiée
+                  }
+                </td>
+
+                <td>{{ intervention.statut }}</td>
+
+                <td>
+
+                  @if (intervention.statut === 'CREEE') {
+
+                    @if (intervention.technicienId !== null) {
+
+                      <div class="actions">
+                        <input type="date"
+                               #datePlanification
+                               aria-label="Date de planification"
+                               [disabled]="enCours()">
+
+                        <button type="button"
+                                [disabled]="enCours()"
+                                (click)="planifier(
+                                  intervention.id,
+                                  datePlanification.value
+                                )">
+                          Planifier
+                        </button>
+                      </div>
+
+                    } @else {
+                      <span>En attente d'un technicien</span>
+                    }
+
+                  } @else if (intervention.statut === 'PLANIFIEE') {
+
+                    <button type="button"
+                            [disabled]="enCours()"
+                            (click)="demarrer(intervention.id)">
+                      Démarrer
+                    </button>
+
+                  } @else if (intervention.statut === 'EN_COURS') {
+
+                    <button type="button"
+                            [disabled]="enCours()"
+                            (click)="cloturer(intervention.id)">
+                      Clôturer
+                    </button>
+
+                  } @else if (intervention.statut === 'CLOTUREE') {
+
+                    <span>Terminée</span>
+
+                  }
+
+                </td>
+              </tr>
+
+            } @empty {
+
+              <tr>
+                <td colspan="6">
+                  Aucune intervention enregistrée.
+                </td>
+              </tr>
+
+            }
+
+          </tbody>
+        </table>
+      </div>
+
+    </section>
+
+  </main>
+</div>

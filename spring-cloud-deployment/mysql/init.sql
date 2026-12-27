@@ -1,0 +1,4 @@
+
+CREATE DATABASE IF NOT EXISTS surveillance_db;
+
+CREATE DATABASE IF NOT EXISTS maintenance_db;

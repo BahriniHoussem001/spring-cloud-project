@@ -1,0 +1,202 @@
+
+name: spring-cloud-project
+
+services:
+
+  # ==================================
+  # MYSQL
+  # ==================================
+  mysql:
+    image: mysql:8.0
+    restart: unless-stopped
+    environment:
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      MYSQL_ROOT_HOST: "%"
+    volumes:
+      - mysql_data:/var/lib/mysql
+      - ./mysql/init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -uroot -p\"$$MYSQL_ROOT_PASSWORD\" --silent"]
+      interval: 5s
+      timeout: 5s
+      retries: 25
+      start_period: 40s
+
+  # ==================================
+  # RABBITMQ
+  # ==================================
+  rabbitmq:
+    image: rabbitmq:4-management
+    restart: unless-stopped
+    environment:
+      RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER}
+      RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
+    ports:
+      - "127.0.0.1:15673:15672"
+    volumes:
+      - rabbitmq_data:/var/lib/rabbitmq
+    healthcheck:
+      test: ["CMD", "rabbitmq-diagnostics", "-q", "check_running"]
+      interval: 10s
+      timeout: 10s
+      retries: 15
+      start_period: 30s
+
+  # ==================================
+  # CONFIG SERVER
+  # ==================================
+  configserver:
+    image: configserver:1.0
+    restart: unless-stopped
+    environment:
+      SPRING_APPLICATION_JSON: >-
+        {"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:9095/eureka/"}},"instance":{"preferIpAddress":true}}}
+    ports:
+      - "127.0.0.1:18888:8888"
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/8888"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 35s
+
+  # ==================================
+  # EUREKA SERVER
+  # ==================================
+  eureka:
+    image: eurekaserver:1.0
+    restart: unless-stopped
+    environment:
+      CONFIG_SERVER_URL: http://configserver:8888
+    ports:
+      - "127.0.0.1:19095:9095"
+    depends_on:
+      configserver:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/9095"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 35s
+
+  # ==================================
+  # MAINTENANCE
+  # ==================================
+  maintenance:
+    image: maintenance:1.0
+    restart: unless-stopped
+    
+    environment:
+      CONFIG_SERVER_URL: http://configserver:8888
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/maintenance_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      SPRING_APPLICATION_JSON: >-
+        {"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:9095/eureka/"}},"instance":{"preferIpAddress":true}}}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      configserver:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/8082"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 35s
+
+  # ==================================
+  # SURVEILLANCE
+  # ==================================
+  surveillance:
+    image: surveillance:1.0
+    restart: unless-stopped
+    
+    environment:
+      CONFIG_SERVER_URL: http://configserver:8888
+      SPRING_DATASOURCE_URL: jdbc:mysql://mysql:3306/surveillance_db?createDatabaseIfNotExist=true&useSSL=false&serverTimezone=UTC
+      SPRING_DATASOURCE_USERNAME: root
+      SPRING_DATASOURCE_PASSWORD: ${MYSQL_ROOT_PASSWORD}
+      SPRING_RABBITMQ_HOST: rabbitmq
+      SPRING_RABBITMQ_PORT: "5672"
+      SPRING_RABBITMQ_USERNAME: ${RABBITMQ_USER}
+      SPRING_RABBITMQ_PASSWORD: ${RABBITMQ_PASSWORD}
+      SPRING_APPLICATION_JSON: >-
+        {"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:9095/eureka/"}},"instance":{"preferIpAddress":true}}}
+
+    depends_on:
+      mysql:
+        condition: service_healthy
+      rabbitmq:
+        condition: service_healthy
+      configserver:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+      maintenance:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/8081"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 35s
+
+  # ==================================
+  # GATEWAY
+  # ==================================
+  gateway:
+    image: gateway:1.0
+    restart: unless-stopped
+    
+    environment:
+      CONFIG_SERVER_URL: http://configserver:8888
+      SPRING_APPLICATION_JSON: >-
+        {"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:9095/eureka/"}},"instance":{"preferIpAddress":true}}}
+
+    ports:
+      - "127.0.0.1:19999:9999"
+    depends_on:
+      configserver:
+        condition: service_healthy
+      eureka:
+        condition: service_healthy
+      surveillance:
+        condition: service_healthy
+      maintenance:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "bash", "-c", "echo > /dev/tcp/127.0.0.1/9999"]
+      interval: 10s
+      timeout: 5s
+      retries: 20
+      start_period: 35s
+
+  # ==================================
+  # ANGULAR + NGINX
+  # ==================================
+  angular:
+    image: spring-cloud-frontend:1.0
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:4201:80"
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+# ==================================
+# VOLUMES
+# ==================================
+volumes:
+  mysql_data:
+  rabbitmq_data:

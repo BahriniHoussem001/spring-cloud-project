@@ -1,0 +1,87 @@
+
+# ==========================================
+# SPRING CLOUD - SUJET 6
+# Fichiers exclus du depot GitHub
+# ==========================================
+
+# ------------------------------------------
+# 1. JAVA / SPRING BOOT / MAVEN
+# ------------------------------------------
+**/target/
+**/*.class
+**/*.war
+
+# ------------------------------------------
+# 2. ANGULAR / NODE.JS
+# ------------------------------------------
+**/node_modules/
+**/dist/
+**/.angular/
+**/coverage/
+**/.npm/
+
+# ------------------------------------------
+# 3. VARIABLES D'ENVIRONNEMENT
+# ------------------------------------------
+.env
+.env.*
+**/.env
+**/.env.*
+
+# Autoriser les exemples sans secrets
+!.env.example
+!**/.env.example
+
+# ------------------------------------------
+# 4. IDENTIFIANTS ET FICHIERS SENSIBLES
+# ------------------------------------------
+**/application-local.properties
+**/application-secret.properties
+**/application-prod.properties
+
+**/secrets.yaml
+**/*-secrets.yaml
+**/secrets.yml
+**/*-secrets.yml
+
+**/*.pem
+**/*.key
+**/*.p12
+**/*.pfx
+**/*.jks
+**/*.keystore
+**/credentials.json
+**/*service-account*.json
+
+# ------------------------------------------
+# 5. ECLIPSE / STS / INTELLIJ / VS CODE
+# ------------------------------------------
+**/.metadata/
+**/.settings/
+**/.classpath
+**/.project
+**/.factorypath
+**/.idea/
+**/.vscode/
+
+# ------------------------------------------
+# 6. FICHIERS TEMPORAIRES / LOGS
+# ------------------------------------------
+**/*.log
+**/*.tmp
+**/*.bak
+.DS_Store
+Thumbs.db
+
+# ------------------------------------------
+# 7. SYSTEME D'EXPLOITATION
+# ------------------------------------------
+Desktop.ini
+ehthumbs.db
+
+# ------------------------------------------
+# 8. FICHIERS DE SAUVEGARDE
+# ------------------------------------------
+**/*~
+**/*.swp
+**/*.swo

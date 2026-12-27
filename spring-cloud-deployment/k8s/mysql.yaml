@@ -1,0 +1,122 @@
+
+# =====================================
+# INITIALISATION DES BASES MYSQL
+# =====================================
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: mysql-init
+  namespace: microservices
+data:
+  init.sql: |
+    CREATE DATABASE IF NOT EXISTS surveillance_db;
+    CREATE DATABASE IF NOT EXISTS maintenance_db;
+
+---
+# =====================================
+# STOCKAGE PERSISTANT
+# =====================================
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: mysql-pvc
+  namespace: microservices
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 2Gi
+
+---
+# =====================================
+# DEPLOYMENT MYSQL
+# =====================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: mysql
+  namespace: microservices
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: mysql
+
+  template:
+    metadata:
+      labels:
+        app: mysql
+
+    spec:
+      containers:
+        - name: mysql
+          image: mysql:8.0
+
+          env:
+            - name: MYSQL_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secrets
+                  key: MYSQL_ROOT_PASSWORD
+
+            - name: MYSQL_ROOT_HOST
+              value: "%"
+
+          ports:
+            - containerPort: 3306
+
+          resources:
+            requests:
+              cpu: "150m"
+              memory: "512Mi"
+            limits:
+              cpu: "1000m"
+              memory: "1Gi"
+
+          readinessProbe:
+            exec:
+              command:
+                - /bin/sh
+                - -c
+                - 'mysqladmin ping -h 127.0.0.1 -uroot -p"$MYSQL_ROOT_PASSWORD" --silent'
+            initialDelaySeconds: 20
+            periodSeconds: 10
+            timeoutSeconds: 5
+
+          volumeMounts:
+            - name: mysql-volume
+              mountPath: /var/lib/mysql
+
+            - name: mysql-init-volume
+              mountPath: /docker-entrypoint-initdb.d
+              readOnly: true
+
+      volumes:
+        - name: mysql-volume
+          persistentVolumeClaim:
+            claimName: mysql-pvc
+
+        - name: mysql-init-volume
+          configMap:
+            name: mysql-init
+
+---
+# =====================================
+# SERVICE MYSQL
+# =====================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: mysql
+  namespace: microservices
+spec:
+  type: ClusterIP
+
+  selector:
+    app: mysql
+
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: 3306

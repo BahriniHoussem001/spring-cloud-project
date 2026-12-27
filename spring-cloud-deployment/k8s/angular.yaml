@@ -1,0 +1,73 @@
+
+# =====================================
+# ANGULAR - DEPLOYMENT
+# =====================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: angular
+  namespace: microservices
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: angular
+
+  template:
+    metadata:
+      labels:
+        app: angular
+
+    spec:
+      containers:
+        - name: angular
+          image: europe-west1-docker.pkg.dev/servicelocal-463521/spring-cloud-images/spring-cloud-frontend:1.0
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 80
+
+          resources:
+            requests:
+              cpu: "50m"
+              memory: "64Mi"
+            limits:
+              cpu: "250m"
+              memory: "256Mi"
+
+          startupProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 5
+            failureThreshold: 12
+
+          readinessProbe:
+            httpGet:
+              path: /
+              port: 80
+            periodSeconds: 10
+            timeoutSeconds: 3
+
+---
+# =====================================
+# ANGULAR - SERVICE
+# =====================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: angular
+  namespace: microservices
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: angular
+
+  ports:
+    - name: http
+      port: 80
+      targetPort: 80

@@ -1,0 +1,13 @@
+
+{
+  "/surveillance/**": {
+    "target": "http://localhost:9999",
+    "secure": false,
+    "changeOrigin": true
+  },
+  "/maintenance/**": {
+    "target": "http://localhost:9999",
+    "secure": false,
+    "changeOrigin": true
+  }
+}

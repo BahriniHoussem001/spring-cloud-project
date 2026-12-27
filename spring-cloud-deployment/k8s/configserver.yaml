@@ -1,0 +1,79 @@
+
+# =====================================
+# CONFIG SERVER - DEPLOYMENT
+# =====================================
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: configserver
+  namespace: microservices
+
+spec:
+  replicas: 1
+
+  selector:
+    matchLabels:
+      app: configserver
+
+  template:
+    metadata:
+      labels:
+        app: configserver
+
+    spec:
+      containers:
+        - name: configserver
+          image: europe-west1-docker.pkg.dev/servicelocal-463521/spring-cloud-images/configserver:1.0
+          imagePullPolicy: IfNotPresent
+
+          ports:
+            - containerPort: 8888
+
+          env:
+            - name: SPRING_APPLICATION_JSON
+              value: >-
+                {"eureka":{"client":{"serviceUrl":{"defaultZone":"http://eureka:9095/eureka/"}},"instance":{"preferIpAddress":true}}}
+
+            - name: JAVA_TOOL_OPTIONS
+              value: "-XX:MaxRAMPercentage=55.0"
+
+          resources:
+            requests:
+              cpu: "100m"
+              memory: "384Mi"
+            limits:
+              cpu: "750m"
+              memory: "768Mi"
+
+          startupProbe:
+            tcpSocket:
+              port: 8888
+            periodSeconds: 5
+            failureThreshold: 36
+
+          readinessProbe:
+            tcpSocket:
+              port: 8888
+            periodSeconds: 10
+            timeoutSeconds: 3
+
+---
+# =====================================
+# CONFIG SERVER - SERVICE
+# =====================================
+apiVersion: v1
+kind: Service
+metadata:
+  name: configserver
+  namespace: microservices
+
+spec:
+  type: ClusterIP
+
+  selector:
+    app: configserver
+
+  ports:
+    - name: http
+      port: 8888
+      targetPort: 8888
